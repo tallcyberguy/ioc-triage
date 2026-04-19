@@ -1,0 +1,6 @@
+{
+  "virustotal_api_key": "YOUR_VT_API_KEY_HERE",
+  "abuseipdb_api_key": "YOUR_ABUSEIPDB_API_KEY_HERE",
+  "abusech_auth_key": "YOUR_ABUSECH_AUTH_KEY_HERE",
+  "otx_api_key": "YOUR_OTX_API_KEY_HERE"
+}

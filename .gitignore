@@ -1,0 +1,16 @@
+# API key config — never commit your real keys
+config.json
+config/config.json
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+
+# Backup files
+*.bak
+
+# OS
+.DS_Store
