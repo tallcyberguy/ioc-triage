@@ -532,6 +532,8 @@ class VirusTotal(ThreatIntelClient):
                 "last_analysis": attrs.get("last_analysis_date"),
                 "reputation": attrs.get("reputation"),
                 "signature_info": attrs.get("signature_info"),
+                "sandbox_verdicts": attrs.get("sandbox_verdicts", {}),
+                "last_analysis_results": attrs.get("last_analysis_results", {}),
             }
         
         return {"source": "virustotal", "found": False}
@@ -547,7 +549,7 @@ class VirusTotal(ThreatIntelClient):
         return [
             {
                 "hostname": item.get("attributes", {}).get("host_name", ""),
-                "last_resolved": item.get("attributes", {}).get("date"),
+                "last_resolved": datetime.fromtimestamp(item["attributes"]["date"], tz=timezone.utc).strftime("%Y-%m-%d") if item.get("attributes", {}).get("date") else None,
             }
             for item in result.get("data", [])
             if item.get("attributes", {}).get("host_name")
@@ -1347,6 +1349,38 @@ def format_triage_report(results: dict, format_type: str = "text", use_color: bo
             lines.append(f"    Malware samples: {source['malware_sample_count']}")
         if source.get("tags"):
             lines.append(f"    Tags: {', '.join(source['tags'][:5])}")
+        if source.get("reputation") is not None:
+            rep = source["reputation"]
+            rep_str = f"{rep:+d}"
+            lines.append(f"    Reputation: {Colors.danger(rep_str) if rep < 0 else Colors.ok(rep_str) if rep > 0 else rep_str}")
+        if source.get("signature_info"):
+            sig = source["signature_info"]
+            if isinstance(sig, dict):
+                product = sig.get("product") or sig.get("name") or ""
+                publisher = sig.get("publisher") or sig.get("signers") or ""
+                verified = sig.get("verified") or ""
+                if product or publisher:
+                    lines.append(f"    Signed by:  {product} / {publisher}".rstrip(" /"))
+                if verified:
+                    lines.append(f"    Verified:   {verified}")
+            else:
+                lines.append(f"    Sig info:   {sig}")
+        if source.get("sandbox_verdicts"):
+            lines.append(f"    Sandboxes:")
+            for sbox, sv in list(source["sandbox_verdicts"].items())[:5]:
+                cat = sv.get("category", "?")
+                names = ", ".join(sv.get("malware_names", [])) or "—"
+                lines.append(f"      {Colors.dim(sbox)}: {Colors.warn(cat)} ({names})")
+        if source.get("last_analysis_results"):
+            flagged = [
+                (vendor, data.get("result", "?"))
+                for vendor, data in source["last_analysis_results"].items()
+                if data.get("category") in ("malicious", "suspicious")
+            ]
+            if flagged:
+                lines.append(f"    Detections ({len(flagged)} vendors):")
+                for vendor, vresult in flagged[:10]:
+                    lines.append(f"      {vendor:<20} {Colors.warn(vresult)}")
 
     lines.append("\n" + Colors.bold(SEP))
 
